@@ -58,6 +58,7 @@
         <button data-tab="monitoring" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white transition">Pantau Kelengkapan</button>
         <button data-tab="detail" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cek Nilai Siswa</button>
         <button data-tab="cetak" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Pratinjau &amp; Cetak PDF</button>
+        <button data-tab="script" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Apps Script (A1:L46)</button>
         <button id="btnRefreshLive" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">Sync Google Sheets</button>
       </nav>
     </div>
@@ -460,7 +461,7 @@
       const titleText = is4Y
         ? 'SURAT KETERANGAN HASIL PENILAIAN SUMATIF AKHIR<br>SATUAN PENDIDIKAN (UJIAN SEKOLAH) PROGRAM 4 TAHUN'
         : 'SURAT KETERANGAN HASIL PENILAIAN SUMATIF AKHIR<br>SATUAN PENDIDIKAN (UJIAN SEKOLAH)';
-      const dateText = is4Y ? 'Sleman, 18 Desember 2025' : 'Sleman, 18 Desember 2026';
+      const dateText = 'Sleman, 18 Desember 2026';
 
       return `
         <div class="cert-sheet">
@@ -493,8 +494,8 @@
           <div style="display:flex;justify-content:flex-end;">
             <div style="position:relative;width:240px;max-width:100%;font-size:10.5pt;line-height:1.35;">
               <div>${dateText}</div>
-              <div style="margin-bottom:58px;">Kepala Sekolah,</div>
-              <img src="${SIG_IMG}" alt="Tanda Tangan" style="position:absolute;top:26px;left:-10px;width:175px;max-width:100%;aspect-ratio:175/100;height:auto;z-index:10;pointer-events:none;display:block;">
+              <div style="margin-bottom:60px;">Kepala Sekolah,</div>
+              <img src="${SIG_IMG}" alt="Tanda Tangan" style="position:absolute;top:16px;left:-10px;width:168px;max-width:100%;aspect-ratio:175/100;height:auto;z-index:10;pointer-events:none;display:block;">
               <div style="font-weight:700;position:relative;z-index:1;">Dodot Yuliantoro, S.Pd., M.T.</div>
               <div style="position:relative;z-index:1;">NIP. 19670718 199501 1 001</div>
             </div>
@@ -627,21 +628,26 @@
       if (statusEl) statusEl.textContent = 'Menyinkronkan data dari Google Sheets...';
       try {
         const activeClasses = CLASSES_DATA.filter(c => c.exists);
-        const results = await Promise.allSettled(activeClasses.map(async (cls) => {
+        await Promise.all(activeClasses.map(async (cls) => {
           const json = await fetchSheetGviz(cls.sheet);
           const { rows } = parseGvizTable(json);
-          // Header mapel ada di label kolom (cols), bukan di baris data. Kode mapel = kata terakhir label (mis. "PABP", "BINDO").
-          const cols = json.table.cols || [];
-          const subjects = [];
-          for (let c = 6; c < cols.length; c++) {
-            const label = String(cols[c].label || '').trim();
-            const up = label.toUpperCase();
-            if (!label || up.startsWith('JUMLAH') || up.startsWith('RATA') || up.startsWith('KET') || up.startsWith('RANK')) break;
-            subjects.push(label.split(/\s+/).pop());
+          // Cari baris header mapel (yang kolom G/index 6 berisi PABP) atau baris siswa (NO = 1)
+          let headerIdx = -1;
+          for (let i = 0; i < Math.min(rows.length, 25); i++) {
+            const c6 = rows[i].c && rows[i].c[6] ? String(rows[i].c[6].v || '').trim().toUpperCase() : '';
+            if (c6 === 'PABP') { headerIdx = i; break; }
           }
-          if (subjects.length === 0) throw new Error('Mapel tidak ditemukan di ' + cls.sheet);
+          if (headerIdx === -1) return;
+          const hCells = rows[headerIdx].c || [];
+          const subjects = [];
+          for (let c = 6; c < hCells.length; c++) {
+            const sv = hCells[c] && hCells[c].v ? String(hCells[c].v).trim() : '';
+            const up = sv.toUpperCase();
+            if (!sv || up.startsWith('JUMLAH') || up.startsWith('RATA') || up.startsWith('KET') || up.startsWith('RANK')) break;
+            subjects.push(sv);
+          }
           const students = [];
-          for (let r = 0; r < rows.length; r++) {
+          for (let r = headerIdx + 1; r < rows.length; r++) {
             const cells = rows[r].c || [];
             const noV = cells[0] ? cells[0].v : null;
             const nisV = cells[1] && cells[1].v !== null ? String(cells[1].v).trim() : '';
@@ -657,12 +663,11 @@
             }
             students.push({ no: Number(noV) || (students.length + 1), nis: nisV, nama: namaV, scores });
           }
-          if (students.length === 0) throw new Error('Tidak ada siswa di ' + cls.sheet);
-          cls.subjects = subjects;
-          cls.students = students;
+          if (students.length > 0) {
+            cls.subjects = subjects;
+            cls.students = students;
+          }
         }));
-        const okCount = results.filter(r => r.status === 'fulfilled').length;
-        if (okCount === 0) throw new Error('Tidak ada kelas yang berhasil dibaca');
         const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         if (statusEl) statusEl.textContent = `Live Google Sheets • Sync ${now}`;
         renderKPIs();
