@@ -58,6 +58,7 @@
         <button data-tab="monitoring" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white transition">Pantau Kelengkapan</button>
         <button data-tab="detail" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cek Nilai Siswa</button>
         <button data-tab="cetak" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Pratinjau &amp; Cetak PDF</button>
+        <button data-tab="analisis" class="tab-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Analisis Nilai</button>
         <button id="btnRefreshLive" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition">Sync Google Sheets</button>
       </nav>
     </div>
@@ -148,6 +149,61 @@
       <div id="printPreviewArea" class="print-only-container"></div>
     </section>
 
+    <!-- TAB 4: ANALISIS NILAI -->
+    <section id="tab-analisis" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Analisis Nilai</h2>
+          <p class="text-sm text-slate-500 mt-1">Peringkat memakai rata-rata nilai terisi. Nilai kosong tidak dihitung.</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <label class="text-xs font-medium text-slate-500">Kelas
+            <select id="analysisClassSelect" class="block mt-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
+          </label>
+          <label class="text-xs font-medium text-slate-500">Ranking lintas kelas
+            <select id="analysisProgramFilter" class="block mt-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="all">Semua program</option>
+              <option value="3 Tahun">Program 3 Tahun</option>
+              <option value="4 Tahun">Program 4 Tahun</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="analysisClassSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <h3 class="font-bold text-slate-900">Peringkat siswa di kelas</h3>
+          <p class="text-xs text-slate-500 mt-1">Urutan rata-rata nilai, sampai 10 siswa teratas.</p>
+          <div class="overflow-x-auto mt-3"><table class="w-full text-left text-sm"><thead class="text-xs text-slate-500 border-b"><tr><th class="py-2 pr-2">Rank</th><th class="py-2 pr-2">Nama</th><th class="py-2 text-right">Rata-rata</th><th class="py-2 text-right">Terisi</th></tr></thead><tbody id="analysisClassRankBody" class="divide-y divide-slate-100"></tbody></table></div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4">
+          <h3 class="font-bold text-slate-900">Nilai tertinggi di kelas</h3>
+          <p class="text-xs text-slate-500 mt-1">Pemilik nilai tertinggi untuk tiap mata pelajaran.</p>
+          <div class="overflow-x-auto mt-3"><table class="w-full text-left text-sm"><thead class="text-xs text-slate-500 border-b"><tr><th class="py-2 pr-2">Mapel</th><th class="py-2 pr-2">Siswa</th><th class="py-2 text-right">Nilai</th></tr></thead><tbody id="analysisHighBody" class="divide-y divide-slate-100"></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div><h3 class="font-bold text-slate-900">Profil dan tren rata-rata kelas</h3><p class="text-xs text-slate-500 mt-1">Grafik menampilkan rata-rata terbaru per mata pelajaran. Garis waktu menunjukkan perubahan rata-rata kelas setelah sinkronisasi.</p></div>
+          <span id="analysisHistoryScope" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="analysisSubjectProfile" class="space-y-2 mt-4"></div>
+        <div id="analysisTrendChart" class="mt-5"></div>
+        <p id="analysisTrendNote" class="text-xs text-slate-500 mt-2"></p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div><h3 class="font-bold text-slate-900">Ranking keseluruhan</h3><p class="text-xs text-slate-500 mt-1">Diurutkan dari rata-rata semua nilai yang tersedia. Gunakan filter program untuk perbandingan mapel yang lebih sejenis.</p></div>
+          <span id="analysisOverallCount" class="text-xs text-slate-400"></span>
+        </div>
+        <div class="overflow-x-auto mt-3"><table class="w-full text-left text-sm"><thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="px-2 py-2">Rank</th><th class="px-2 py-2">Nama</th><th class="px-2 py-2">Kelas</th><th class="px-2 py-2 text-right">Rata-rata</th><th class="px-2 py-2 text-right">Nilai terisi</th></tr></thead><tbody id="analysisOverallBody" class="divide-y divide-slate-100"></tbody></table></div>
+      </div>
+    </section>
+
     <!-- TAB 4: APPS SCRIPT -->
     <section id="tab-script" class="tab-panel hidden space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
@@ -185,6 +241,118 @@
       filterProgram: 'all',
       filterStatus: 'all',
     };
+
+    const ANALYSIS_HISTORY_KEY = 'cetakusekAnalysisHistoryV1';
+    const analysisNumber = value => value === null || value === undefined || value === '' ? null : (Number.isFinite(Number(value)) ? Number(value) : null);
+    const analysisAverage = values => {
+      const valid = values.map(analysisNumber).filter(value => value !== null);
+      return valid.length ? valid.reduce((sum, value) => sum + value, 0) / valid.length : null;
+    };
+    const analysisEscape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    function loadAnalysisHistory() {
+      try { return JSON.parse(localStorage.getItem(ANALYSIS_HISTORY_KEY) || '{}'); }
+      catch { return {}; }
+    }
+
+    function recordAnalysisHistory(successfulClassNames) {
+      const history = loadAnalysisHistory();
+      const timestamp = new Date().toISOString();
+      successfulClassNames.forEach(className => {
+        const cls = CLASSES_DATA.find(item => item.kelas === className && item.exists);
+        if (!cls || !cls.students.length) return;
+        const bySubject = Object.fromEntries(cls.subjects.map((subject, index) => [subject, analysisAverage(cls.students.map(student => student.scores[index]))]));
+        const overall = analysisAverage(cls.students.map(student => analysisAverage(student.scores)));
+        if (overall === null) return;
+        const points = history[className] || [];
+        const previous = points[points.length - 1];
+        const changed = !previous || Math.abs(previous.overall - overall) >= 0.005 || Object.keys(bySubject).some(subject => {
+          const before = previous.bySubject?.[subject], now = bySubject[subject];
+          return before === null || now === null ? before !== now : Math.abs(before - now) >= 0.005;
+        });
+        if (!changed) return;
+        points.push({ at: timestamp, overall: Number(overall.toFixed(2)), bySubject: Object.fromEntries(Object.entries(bySubject).map(([subject, value]) => [subject, value === null ? null : Number(value.toFixed(2))])) });
+        history[className] = points.slice(-20);
+      });
+      try { localStorage.setItem(ANALYSIS_HISTORY_KEY, JSON.stringify(history)); }
+      catch { /* Analysis still works if browser storage is unavailable. */ }
+    }
+
+    function rankedStudents(classes) {
+      const rows = classes.flatMap(cls => cls.students.map(student => {
+        const validScores = student.scores.map(analysisNumber).filter(value => value !== null);
+        return { ...student, kelas: cls.kelas, program: cls.program, average: validScores.length ? validScores.reduce((sum, value) => sum + value, 0) / validScores.length : null, scoreCount: validScores.length, scoreTotal: cls.subjects.length };
+      })).filter(row => row.average !== null);
+      rows.sort((a, b) => b.average - a.average || a.nama.localeCompare(b.nama, 'id'));
+      let rank = 0, lastAverage = null;
+      rows.forEach((row, index) => {
+        if (lastAverage === null || Math.abs(row.average - lastAverage) >= 0.005) rank = index + 1;
+        row.rank = rank;
+        lastAverage = row.average;
+      });
+      return rows;
+    }
+
+    function renderAnalysis() {
+      const classSelect = document.getElementById('analysisClassSelect');
+      if (!classSelect) return;
+      const activeClasses = CLASSES_DATA.filter(cls => cls.exists && cls.students.length);
+      if (!classSelect.options.length) {
+        classSelect.innerHTML = activeClasses.map(cls => `<option value="${analysisEscape(cls.kelas)}">${analysisEscape(cls.kelas)}</option>`).join('');
+        classSelect.value = state.selectedClass;
+      }
+      const cls = activeClasses.find(item => item.kelas === classSelect.value) || activeClasses[0];
+      if (!cls) return;
+      const students = rankedStudents([cls]);
+      const classAverage = analysisAverage(students.map(student => student.average));
+      const complete = cls.students.reduce((sum, student) => sum + student.scores.filter(value => analysisNumber(value) !== null).length, 0);
+      const total = cls.students.length * cls.subjects.length;
+      const completeness = total ? Math.round(complete / total * 100) : 0;
+      const topStudent = students[0];
+      const cards = [
+        { label: 'Rata-rata kelas', value: classAverage === null ? '—' : classAverage.toFixed(2), note: `${cls.students.length} siswa` },
+        { label: 'Peringkat tertinggi kelas', value: topStudent ? `#${topStudent.rank}` : '—', note: topStudent ? analysisEscape(topStudent.nama) : 'Belum ada nilai' },
+        { label: 'Siswa dengan nilai tertinggi', value: topStudent ? topStudent.average.toFixed(2) : '—', note: topStudent ? analysisEscape(topStudent.nama) : '' },
+        { label: 'Kelengkapan nilai', value: `${completeness}%`, note: `${complete} dari ${total} nilai terisi` }
+      ];
+      document.getElementById('analysisClassSummary').innerHTML = cards.map(card => `<div class="bg-white rounded-xl border border-slate-200 p-4"><div class="text-xs text-slate-500">${card.label}</div><div class="text-xl font-bold text-slate-900 mt-1">${card.value}</div><div class="text-xs text-slate-400 mt-1 truncate">${card.note}</div></div>`).join('');
+
+      document.getElementById('analysisClassRankBody').innerHTML = students.slice(0, 10).map(student => `<tr><td class="py-2 pr-2 font-semibold">${student.rank}</td><td class="py-2 pr-2">${analysisEscape(student.nama)}</td><td class="py-2 text-right tabular-nums font-semibold">${student.average.toFixed(2)}</td><td class="py-2 text-right text-slate-500">${student.scoreCount}/${student.scoreTotal}</td></tr>`).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">Belum ada nilai.</td></tr>';
+
+      const highestBySubject = cls.subjects.map((subject, index) => {
+        const candidates = cls.students.map(student => ({ nama: student.nama, value: analysisNumber(student.scores[index]) })).filter(student => student.value !== null);
+        const highest = candidates.length ? Math.max(...candidates.map(student => student.value)) : null;
+        return { subject, highest, names: candidates.filter(student => student.value === highest).map(student => student.nama) };
+      });
+      document.getElementById('analysisHighBody').innerHTML = highestBySubject.map(item => `<tr><td class="py-2 pr-2 font-medium">${analysisEscape(item.subject)}</td><td class="py-2 pr-2">${item.highest === null ? '—' : item.names.slice(0, 2).map(analysisEscape).join(', ') + (item.names.length > 2 ? ` +${item.names.length - 2}` : '')}</td><td class="py-2 text-right font-semibold tabular-nums">${item.highest === null ? '—' : item.highest}</td></tr>`).join('');
+
+      const subjectAverages = cls.subjects.map((subject, index) => ({ subject, average: analysisAverage(cls.students.map(student => student.scores[index])) })).filter(item => item.average !== null);
+      document.getElementById('analysisSubjectProfile').innerHTML = subjectAverages.map(item => `<div class="grid grid-cols-[3.5rem_1fr_3.5rem] items-center gap-2 text-xs"><span class="font-medium text-slate-600">${analysisEscape(item.subject)}</span><div class="h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-blue-500" style="width:${Math.max(0, Math.min(100, item.average))}%"></div></div><span class="text-right font-semibold tabular-nums">${item.average.toFixed(2)}</span></div>`).join('') || '<p class="text-sm text-slate-400">Belum ada nilai mapel.</p>';
+
+      const points = loadAnalysisHistory()[cls.kelas] || [];
+      const chart = document.getElementById('analysisTrendChart');
+      document.getElementById('analysisHistoryScope').textContent = 'Riwayat tersimpan di browser ini';
+      if (!points.length) {
+        chart.innerHTML = '<div class="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Belum ada riwayat. Klik <strong>Sync Google Sheets</strong> untuk menyimpan titik awal.</div>';
+        document.getElementById('analysisTrendNote').textContent = 'Riwayat tersimpan hanya pada browser/perangkat ini; setiap sinkronisasi yang mengubah rata-rata akan menambah titik tren.';
+      } else {
+        const width = 640, height = 210, left = 42, right = 12, top = 12, bottom = 34;
+        const innerW = width - left - right, innerH = height - top - bottom;
+        const coords = points.map((point, index) => ({ x: left + (points.length === 1 ? innerW / 2 : index * innerW / (points.length - 1)), y: top + (100 - point.overall) / 100 * innerH, point }));
+        const grid = [0, 50, 100].map(value => { const y = top + (100 - value) / 100 * innerH; return `<line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="#e2e8f0"/><text x="${left - 8}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="11">${value}</text>`; }).join('');
+        const line = coords.map(point => `${point.x},${point.y}`).join(' ');
+        const dots = coords.map(({ x, y, point }) => `<circle cx="${x}" cy="${y}" r="4" fill="#2563eb"><title>${new Date(point.at).toLocaleString('id-ID')}: ${point.overall.toFixed(2)}</title></circle>`).join('');
+        const labels = coords.map(({ x, point }, index) => index === 0 || index === coords.length - 1 || index % Math.ceil(coords.length / 5) === 0 ? `<text x="${x}" y="${height - 8}" text-anchor="middle" fill="#64748b" font-size="10">${new Date(point.at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}</text>` : '').join('');
+        chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" class="w-full max-w-3xl" role="img" aria-label="Tren rata-rata kelas dari waktu ke waktu">${grid}<polyline points="${line}" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}${labels}</svg>`;
+        document.getElementById('analysisTrendNote').textContent = `${points.length} titik riwayat. Rata-rata terbaru ${points[points.length - 1].overall.toFixed(2)}. Riwayat ini tersimpan hanya di browser/perangkat ini.`;
+      }
+
+      const programFilter = document.getElementById('analysisProgramFilter').value;
+      const filteredClasses = activeClasses.filter(item => programFilter === 'all' || item.program === programFilter);
+      const overall = rankedStudents(filteredClasses);
+      document.getElementById('analysisOverallCount').textContent = `${overall.length} siswa · ${filteredClasses.length} kelas`;
+      document.getElementById('analysisOverallBody').innerHTML = overall.map(student => `<tr><td class="px-2 py-2 font-semibold">${student.rank}</td><td class="px-2 py-2">${analysisEscape(student.nama)}</td><td class="px-2 py-2">${analysisEscape(student.kelas)}</td><td class="px-2 py-2 text-right font-semibold tabular-nums">${student.average.toFixed(2)}</td><td class="px-2 py-2 text-right text-slate-500">${student.scoreCount}/${student.scoreTotal}</td></tr>`).join('') || '<tr><td colspan="5" class="px-2 py-4 text-center text-slate-400">Belum ada nilai.</td></tr>';
+    }
 
     function getClassStats(cls) {
       if (!cls.exists) {
@@ -231,6 +399,7 @@
       });
       if (tab === 'detail') renderDetail();
       if (tab === 'cetak') renderPrintPreview();
+      if (tab === 'analisis') renderAnalysis();
     }
 
     function renderKPIs() {
@@ -542,6 +711,9 @@
       renderMonitoring();
     });
 
+    document.getElementById('analysisClassSelect').addEventListener('change', renderAnalysis);
+    document.getElementById('analysisProgramFilter').addEventListener('change', renderAnalysis);
+
     document.getElementById('classesTableBody').addEventListener('click', e => {
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
@@ -637,7 +809,7 @@
           const students = [];
           for (let r = headerIdx >= 0 ? headerIdx + 1 : 0; r < rows.length; r++) {
             const cells = rows[r].c || [], no = cells[0]?.v;
-            const nama = cells[3]?.v != null ? String(cells[3].v).trim().replace(/^'/, '') : '';
+            const nama = cells[3]?.v != null ? String(cells[3].v).trim() : '';
             if ((no == null || no === '') && !nama) break;
             if (!nama || !Number.isFinite(Number(no))) continue;
             const nis = cells[1]?.v != null ? String(cells[1].v).trim() : '';
@@ -658,8 +830,10 @@
         ? `Sync sebagian ${ok.length}/${results.length} kelas (${time}); ${failed.length} gagal`
         : `Live Google Sheets · Sync ${time}`;
       renderKPIs(); renderMonitoring(); populateClassSelects(); populatePrintStudents();
+      recordAnalysisHistory(ok.map(result => result.name));
       if (state.activeTab === 'detail') renderDetail();
       if (state.activeTab === 'cetak') renderPrintPreview();
+      if (state.activeTab === 'analisis') renderAnalysis();
       if (failed.length) {
         const names = failed.slice(0, 3).map(r => r.name).join(', ');
         showToast(`Sync sebagian: ${ok.length}/${results.length} kelas. Gagal: ${names}${failed.length > 3 ? ', ...' : ''}`);
@@ -678,3 +852,4 @@
   </script>
 </body>
 </html>
+
